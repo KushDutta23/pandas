@@ -189,7 +189,27 @@ class ObjectStringArrayMixin:
                 pat = re.compile(pat, flags=flags)
 
             n = n if n >= 0 else 0
-            f = lambda x: pat.sub(repl=repl, string=x, count=n)
+            f = lambda x: safe_sub(pat, repl, x, n)
+            def safe_sub(pat, repl, x, n):
+    result = []
+    last_end = 0
+    count = 0
+
+    for m in pat.finditer(x):
+        # skip zero-length matches
+        if m.start() == m.end():
+            continue
+
+        result.append(x[last_end:m.start()])
+        result.append(repl)
+        last_end = m.end()
+
+        count += 1
+        if n and count >= n:
+            break
+
+    result.append(x[last_end:])
+    return ''.join(result)
         else:
             f = lambda x: x.replace(pat, repl, n)
 
